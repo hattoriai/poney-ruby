@@ -1,0 +1,8 @@
+/.bundle/
+/pkg/
+/coverage/
+/doc/
+/.yardoc/
+/tmp/
+Gemfile.lock
+*.gem

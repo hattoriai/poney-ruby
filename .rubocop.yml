@@ -1,0 +1,43 @@
+# The style of `bundle gem`, the usual style of Ruby gems: RuboCop's
+# defaults, with double-quoted strings.
+AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: enable
+  SuggestExtensions: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+Layout/LineLength:
+  Max: 120
+
+# A schema interpreter and the rules of a specification are long lists of
+# cases. These limits keep methods small without splitting one rule in two.
+Metrics/AbcSize:
+  Max: 30
+  Exclude: [test/**/*]
+
+Metrics/MethodLength:
+  Max: 20
+  CountAsOne: [array, hash, heredoc, method_call]
+  Exclude: [test/**/*]
+
+Metrics/CyclomaticComplexity:
+  Max: 12
+
+Metrics/PerceivedComplexity:
+  Max: 12
+
+Metrics/ClassLength:
+  Max: 150
+  CountAsOne: [array, hash, heredoc, method_call]
+
+Metrics/ModuleLength:
+  Max: 150
+  CountAsOne: [array, hash, heredoc, method_call]
+
+Metrics/BlockLength:
+  Exclude: [Rakefile, test/**/*]
