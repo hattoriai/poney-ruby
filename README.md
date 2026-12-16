@@ -132,8 +132,8 @@ threads (Puma) and in jobs.
 
 Reading a document takes the specification's steps, in order:
 
-1. A document for format 0.1.0 or 0.2.0 is upgraded to the current version,
-   0.3.0.
+1. A document for format 0.1.0, 0.2.0 or 0.3.0 is upgraded to the current
+   version, 0.4.0.
 2. Its shape must match the format's published JSON Schema. A member the
    format does not know is an error.
 3. Code in a scene is a diff or an excerpt, not both.

@@ -1,6 +1,6 @@
 # Walkthroughs
 
-A walkthrough explains software as a story in scenes. There are two kinds:
+A walkthrough explains software as a story in scenes. There are three kinds:
 
 - **A change** (`kind: "change"`) explains one change, such as a pull
   request: what changes for a person (`story.before` and `story.after`), a
@@ -9,6 +9,11 @@ A walkthrough explains software as a story in scenes. There are two kinds:
   `removed` holds what the change removes, so it can be drawn as it was.
 - **A tour** (`kind: "tour"`) explains code as it is, to someone new to it.
   It has no marks, and its code is only unchanged lines.
+- **A design** (`kind: "design"`) explains a change before its code exists, for
+  a person to approve. Its code is only unchanged lines. `source.base` is the
+  commit it starts from; without it, the design is for a new system, which has
+  no marks. `options` holds what it considered and did not choose. A change can
+  name the design it builds in `source.design`.
 
 ```ruby
 doc = Poney.read(File.read("change.poney"))

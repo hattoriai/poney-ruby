@@ -9,7 +9,7 @@ require "open3"
 require "rubocop/rake_task"
 
 SPEC_REPOSITORY = "hattoriai/poney"
-SPEC_EXAMPLES = %w[kestrel-commerce.poney tour.poney walkthrough.poney].freeze
+SPEC_EXAMPLES = %w[kestrel-commerce.poney kestrel-gift-cards.poney tour.poney walkthrough.poney].freeze
 
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
@@ -25,8 +25,8 @@ namespace :poney do
   desc <<~DESC
     Copy the Poney specification files from a tagged release.
 
-      rake "poney:spec[v0.6.0]"
-      rake "poney:spec[v0.6.0,../poney]"
+      rake "poney:spec[v0.7.0]"
+      rake "poney:spec[v0.7.0,../poney]"
 
     It copies, from the tag given: spec/poney.schema.json to
     data/spec/poney.schema.json, spec/conformance/ to test/conformance/, and

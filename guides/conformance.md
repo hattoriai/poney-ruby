@@ -20,12 +20,12 @@ tagged release of Poney:
 one:
 
 ```sh
-bundle exec rake "poney:spec[v0.6.0]"
+bundle exec rake "poney:spec[v0.7.0]"
 bundle exec rake test
 ```
 
 `rake poney:spec` downloads the files from GitHub, or reads them from a local
-checkout: `rake "poney:spec[v0.6.0,../poney]"`.
+checkout: `rake "poney:spec[v0.7.0,../poney]"`.
 
 ## How the library reads the schema
 
@@ -49,7 +49,7 @@ The tests check the interpreter against a full JSON Schema validator
 agree on whether the shape fits. Set `PONEY_SCHEMA_RUNS` to change the
 number of changes, and `SEED` to run the same changes again.
 
-Two defaults of the specification are not in the schema of Poney v0.6.0:
+Two defaults of the specification are not in the schema of Poney v0.7.0:
 `walkthroughs` and a scene's `code` are `[]` when they are missing. The
 schema is made from the reference reader, which does not write out a
 default above a value that it transforms. The library fills in these two

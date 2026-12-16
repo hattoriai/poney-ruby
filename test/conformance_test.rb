@@ -29,7 +29,7 @@ class ConformanceTest < Minitest::Test
     end
   end
 
-  %w[kestrel-commerce tour walkthrough].each do |name|
+  %w[kestrel-commerce kestrel-gift-cards tour walkthrough].each do |name|
     define_method("test_reads the published example #{name}") do
       doc = Fixtures.example(name)
       assert_instance_of Poney::Document, Poney.read(doc)
