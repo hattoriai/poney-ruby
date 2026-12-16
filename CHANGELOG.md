@@ -10,8 +10,8 @@ The Poney format has its own version (`Poney.format_version`).
 
 ### Added
 
-- `Poney.read`: a conforming reader of the Poney format 0.3.0, from the
-  specification of Poney v0.6.0. It upgrades 0.1.0 and 0.2.0 documents,
+- `Poney.read`: a conforming reader of the Poney format 0.4.0, from the
+  specification of Poney v0.7.0. It upgrades 0.1.0, 0.2.0 and 0.3.0 documents,
   checks the shape against the format's published JSON Schema (a member the
   format does not know is an error), makes the canonical form, and applies
   rules R1–R19, W1 and the extension rules of §8.4. It raises

@@ -11,7 +11,8 @@ loader.setup
 # says.
 #
 # A Poney document (+.poney+, JSON) describes software, its views and its
-# walkthroughs: stories that explain one change, or tours of code as it is.
+# walkthroughs: stories that explain one change, tours of code as it is, or
+# designs for code that does not exist yet.
 # This library is a conforming reader and writer (§2). It draws nothing;
 # the drawings are Poney's JavaScript packages.
 #
@@ -106,7 +107,7 @@ module Poney
     end
 
     # The version of the format this library reads and writes, such as
-    # <tt>"0.3.0"</tt>.
+    # <tt>"0.4.0"</tt>.
     def format_version = Schema.version
 
     private

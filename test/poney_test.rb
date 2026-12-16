@@ -128,27 +128,40 @@ class WalkthroughTest < Minitest::Test
   end
 end
 
+class DesignTest < Minitest::Test
+  def test_reads_a_design_with_the_options_it_did_not_choose
+    doc = Poney.read(Fixtures.example("kestrel-gift-cards"))
+    design = doc.walkthroughs.first
+
+    assert_equal "design", design.kind
+    refute_empty design.options
+    assert(design.options.all? { |option| option.title && option.text })
+  end
+end
+
 class VersionsTest < Minitest::Test
   def test_opens_a_010_document_with_the_current_names
     old = Fixtures.minimal.merge("poneyVersion" => "0.1.0")
     old["model"]["entities"][0]["kind"] = "module"
 
     doc = Poney.read(old)
-    assert_equal "0.3.0", doc.poney_version
+    assert_equal "0.4.0", doc.poney_version
     assert_equal "component", doc.model.entities.first.kind
-    assert_equal "0.3.0", Poney.format_version
+    assert_equal "0.4.0", Poney.format_version
   end
 
-  def test_opens_a_020_document_by_changing_its_version_only
-    doc = Poney.read(Fixtures.minimal.merge("poneyVersion" => "0.2.0"))
-    assert_equal "0.3.0", doc.poney_version
-    assert_equal Poney.read(Fixtures.minimal).with(poney_version: nil), doc.with(poney_version: nil)
+  def test_opens_a_020_or_030_document_by_changing_its_version_only
+    %w[0.2.0 0.3.0].each do |version|
+      doc = Poney.read(Fixtures.minimal.merge("poneyVersion" => version))
+      assert_equal "0.4.0", doc.poney_version
+      assert_equal Poney.read(Fixtures.minimal).with(poney_version: nil), doc.with(poney_version: nil)
+    end
   end
 end
 
 class WriteTest < Minitest::Test
   def test_writes_what_it_read_and_reads_it_back_the_same
-    %w[kestrel-commerce tour walkthrough].each do |name|
+    %w[kestrel-commerce kestrel-gift-cards tour walkthrough].each do |name|
       doc = Poney.read(Fixtures.example(name))
       text = Poney.write(doc)
       assert text.end_with?("}\n"), name
@@ -167,7 +180,7 @@ class WriteTest < Minitest::Test
 
   def test_indents_by_two_spaces_members_in_the_formats_order
     text = Poney.write(Poney.read(Fixtures.minimal))
-    assert_match(/\A\{\n  "poneyVersion": "0\.3\.0",\n  "project": \{\n    "id": /, text)
+    assert_match(/\A\{\n  "poneyVersion": "0\.4\.0",\n  "project": \{\n    "id": /, text)
   end
 
   def test_keeps_the_data_of_extensions_it_does_not_know
