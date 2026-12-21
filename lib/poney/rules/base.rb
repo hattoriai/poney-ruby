@@ -4,13 +4,14 @@ require "forwardable"
 
 module Poney
   module Rules
-    # What every group of rules uses: the index of the document, and how to
-    # say what is wrong. +check+ returns a list of issues.
+    # What every group of rules uses: an index (of one model, or of the
+    # whole document), and how to say what is wrong. +check+ returns a list
+    # of issues.
     class Base
       extend Forwardable
 
-      def_delegators :@index, :doc, :entities, :relationships, :data_types, :data_relations, :data_flows,
-                     :behaviors, :use_cases, :views, :find_behavior, :item?, :node?, :field?
+      def_delegators :@index, :doc, :model, :at, :entities, :relationships, :data_types, :data_relations,
+                     :data_flows, :behaviors, :use_cases, :views, :find_behavior, :item?, :node?, :field?
 
       def initialize(index)
         @index = index
@@ -45,19 +46,20 @@ module Poney
       def entity(id, path)
         return [] if id.nil? || entities.key?(id)
 
-        [unknown(path, "entity", id, entities.keys, "entity to model.entities")]
+        [unknown(path, "entity", id, entities.keys, "entity to #{Issue.path(at + ["entities"])}")]
       end
 
       def data_type(id, path)
         return [] if id.nil? || data_types.key?(id)
 
-        [unknown(path, "data type", id, data_types.keys, "data type to model.dataTypes")]
+        [unknown(path, "data type", id, data_types.keys, "data type to #{Issue.path(at + ["dataTypes"])}")]
       end
 
       def relationship(id, path)
         return [] if id.nil? || relationships.key?(id)
 
-        [unknown(path, "relationship", id, relationships.keys, "relationship to model.relationships")]
+        [unknown(path, "relationship", id, relationships.keys,
+                 "relationship to #{Issue.path(at + ["relationships"])}")]
       end
 
       def known(map, id, path, what)

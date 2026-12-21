@@ -2,8 +2,9 @@
 
 module Poney
   module Rules
-    # R13, R14: a walkthrough's marks, scenes and removed elements point at
-    # real elements, and each kind of walkthrough has what it must.
+    # R13, R14, R20: a walkthrough's marks and scenes point at elements of
+    # the model or of its "before", each kind of walkthrough has what it
+    # must, and a line in both models joins the same two elements.
     class Walkthroughs < Base
       def check
         each(doc["walkthroughs"], ["walkthroughs"]) do |walkthrough, path|

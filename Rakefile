@@ -25,8 +25,8 @@ namespace :poney do
   desc <<~DESC
     Copy the Poney specification files from a tagged release.
 
-      rake "poney:spec[v0.7.0]"
-      rake "poney:spec[v0.7.0,../poney]"
+      rake "poney:spec[v0.8.0]"
+      rake "poney:spec[v0.8.0,../poney]"
 
     It copies, from the tag given: spec/poney.schema.json to
     data/spec/poney.schema.json, spec/conformance/ to test/conformance/, and

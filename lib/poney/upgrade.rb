@@ -4,8 +4,11 @@ module Poney
   # @api private
   #
   # Brings a document written for an earlier version of the format to the
-  # current one (§11): a reader must open 0.1.0, 0.2.0 and 0.3.0 documents as
-  # they are.
+  # current one (§11): a reader must open 0.1.0, 0.2.0, 0.3.0 and 0.4.0
+  # documents as they are.
+  #
+  # 0.4.0 → 0.5.0: a change holds the model of the system before it,
+  # "before", in place of "removed" ({ToV050}).
   #
   # 0.3.0 → 0.4.0 only adds to the format (design walkthroughs): the version
   # changes, and nothing else.
@@ -40,7 +43,8 @@ module Poney
 
         case doc["poneyVersion"]
         when "0.1.0" then upgrade(to_v020(doc))
-        when "0.2.0", "0.3.0" then doc.merge("poneyVersion" => "0.4.0")
+        when "0.2.0", "0.3.0" then upgrade(doc.merge("poneyVersion" => "0.4.0"))
+        when "0.4.0" then ToV050.upgrade(doc)
         else doc
         end
       end

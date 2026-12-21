@@ -128,6 +128,92 @@ class WalkthroughTest < Minitest::Test
   end
 end
 
+class BeforeTest < Minitest::Test
+  def setup
+    @doc = Fixtures.example("kestrel-commerce")
+  end
+
+  def test_a_change_has_the_model_before_it
+    walkthrough = Poney.read(@doc).walkthroughs.first
+
+    assert_equal "change", walkthrough.kind
+    assert_instance_of Poney::Model, walkthrough.before
+    assert_includes walkthrough.before.entities.map(&:id), "order-db"
+  end
+
+  def test_requires_a_mark_to_agree_with_the_model_before_the_change
+    @doc["walkthroughs"][0]["marks"].push(
+      { "ref" => "entity:order-db", "state" => "new" },
+      { "ref" => "entity:retry-worker", "state" => "changed" },
+      { "ref" => "state:order-lifecycle:s-failed", "state" => "removed" }
+    )
+    issues = errors(@doc).to_h { |issue| [issue.path, issue.message] }
+
+    assert_equal '"entity:order-db" is marked new but is in "before"', issues["walkthroughs.0.marks.3.state"]
+    assert_equal '"entity:retry-worker" is marked changed but is not in "before"',
+                 issues["walkthroughs.0.marks.4.state"]
+    assert_equal '"state:order-lifecycle:s-failed" is marked removed but is in the model',
+                 issues["walkthroughs.0.marks.5.state"]
+  end
+
+  def test_needs_the_model_before_a_change_and_checks_it_as_a_model
+    before = @doc["walkthroughs"][0].delete("before")
+    assert_includes errors(@doc).map { |issue| [issue.path, issue.message] },
+                    ["walkthroughs.0.before", 'A change walkthrough needs "before"']
+
+    line = { "id" => "r-x", "kind" => "calls", "source" => "nobody", "target" => "order-service", "label" => "x" }
+    @doc["walkthroughs"][0]["before"] = before.merge("relationships" => before["relationships"] + [line])
+    issue = errors(@doc).find do |i|
+      i.path == "walkthroughs.0.before.relationships.#{before["relationships"].size}.source"
+    end
+    assert_equal 'Unknown entity "nobody"', issue.message
+    assert_equal "Add a entity to walkthroughs.0.before.entities with this id, or use an existing one.", issue.hint
+  end
+
+  def test_a_tour_and_a_design_of_a_new_system_have_no_model_before
+    @doc["walkthroughs"][1]["before"] = {}
+    assert_equal([["walkthroughs.1.before", 'A tour has no "before"']],
+                 errors(@doc).map { |issue| [issue.path, issue.message] })
+
+    design = Fixtures.conformance("valid/design-new-system.poney")
+    design["walkthroughs"][0]["before"] = {}
+    assert_equal([["walkthroughs.0.before", 'A design of a new system has no "before"']],
+                 errors(design).map { |issue| [issue.path, issue.message] })
+  end
+
+  def test_refuses_a_line_that_joins_other_elements_before_the_change_under_the_same_id
+    lifecycle = @doc["walkthroughs"][0]["before"]["behaviors"].find { |b| b["id"] == "order-lifecycle" }
+    lifecycle["transitions"] << { "id" => "t-declined", "from" => "s-awaiting", "to" => "s-cancelled",
+                                  "event" => "Payment declined" }
+    issue = errors(@doc).find { |i| i.message.start_with?('"t-declined" joins') }
+
+    assert_equal '"t-declined" joins "s-awaiting" to "s-cancelled" before the change, and "s-awaiting" to "s-failed" ' \
+                 "after it", issue.message
+    assert_match(/\Awalkthroughs\.0\.before\.behaviors\.\d+\.transitions\.\d+\z/, issue.path)
+  end
+
+  def test_reports_a_message_that_moves_at_the_steps_of_its_interaction
+    login = @doc["walkthroughs"][0]["before"]["behaviors"][0]
+    login["steps"][0]["to"] = "api-gateway"
+
+    assert_equal([["walkthroughs.0.before.behaviors.0.steps",
+                   'The message "l1" goes from "customer" to "api-gateway" before the change, ' \
+                   'and from "customer" to "storefront" after it']],
+                 errors(@doc).map { |issue| [issue.path, issue.message] })
+  end
+
+  def test_a_view_names_elements_of_the_model_before_a_change
+    before = @doc["walkthroughs"][0]["before"]
+    before["entities"] << { "id" => "old-cache", "kind" => "cache", "name" => "Old cache", "summary" => "" }
+    view = @doc["views"].find { |v| v["type"] == "architecture" }
+    view["entities"] << "old-cache"
+
+    assert_equal [], errors(@doc)
+    @doc["walkthroughs"][0]["marks"] << { "ref" => "entity:old-cache", "state" => "removed" }
+    assert_equal [], errors(@doc)
+  end
+end
+
 class DesignTest < Minitest::Test
   def test_reads_a_design_with_the_options_it_did_not_choose
     doc = Poney.read(Fixtures.example("kestrel-gift-cards"))
@@ -145,17 +231,141 @@ class VersionsTest < Minitest::Test
     old["model"]["entities"][0]["kind"] = "module"
 
     doc = Poney.read(old)
-    assert_equal "0.4.0", doc.poney_version
+    assert_equal "0.5.0", doc.poney_version
     assert_equal "component", doc.model.entities.first.kind
-    assert_equal "0.4.0", Poney.format_version
+    assert_equal "0.5.0", Poney.format_version
   end
 
   def test_opens_a_020_or_030_document_by_changing_its_version_only
     %w[0.2.0 0.3.0].each do |version|
       doc = Poney.read(Fixtures.minimal.merge("poneyVersion" => version))
-      assert_equal "0.4.0", doc.poney_version
+      assert_equal "0.5.0", doc.poney_version
       assert_equal Poney.read(Fixtures.minimal).with(poney_version: nil), doc.with(poney_version: nil)
     end
+  end
+end
+
+# A 0.4.0 change: a new question in an activity, a removed cache on a map,
+# and a flow marked changed that now ends at the new question.
+class Upgrade040Test < Minitest::Test
+  def change040
+    {
+      "poneyVersion" => "0.4.0",
+      "project" => { "id" => "imports", "name" => "Imports", "description" => "" },
+      "model" => {
+        "entities" => [
+          { "id" => "job", "kind" => "component", "name" => "Import job", "summary" => "" },
+          { "id" => "dispatcher", "kind" => "component", "name" => "Dispatcher", "summary" => "" }
+        ],
+        "relationships" => [{ "id" => "r-job-disp", "kind" => "calls", "source" => "job", "target" => "dispatcher",
+                              "label" => "Advances the chain" }],
+        "behaviors" => [{
+          "kind" => "activity", "id" => "run", "name" => "One attempt", "summary" => "",
+          "nodes" => [
+            { "id" => "start", "kind" => "initial", "label" => "Start", "performedBy" => "job" },
+            { "id" => "ready", "kind" => "decision", "label" => "Import ready?", "performedBy" => "job" },
+            { "id" => "work", "kind" => "action", "label" => "Import it", "performedBy" => "job" },
+            { "id" => "waited", "kind" => "decision", "label" => "Only waited for the lock?", "performedBy" => "job" },
+            { "id" => "stop", "kind" => "final", "label" => "Return", "performedBy" => "job" },
+            { "id" => "adv", "kind" => "action", "label" => "Queue the next import", "performedBy" => "dispatcher" }
+          ],
+          "flows" => [
+            { "id" => "f1", "from" => "start", "to" => "ready" },
+            { "id" => "f2", "from" => "ready", "to" => "work", "guard" => "yes" },
+            { "id" => "f3", "from" => "ready", "to" => "waited", "guard" => "no" },
+            { "id" => "f4", "from" => "waited", "to" => "stop", "guard" => "yes" },
+            { "id" => "f5", "from" => "waited", "to" => "adv", "guard" => "no" },
+            { "id" => "f6", "from" => "work", "to" => "adv" }
+          ]
+        }]
+      },
+      "views" => [{ "id" => "parts", "type" => "map", "title" => "Parts", "description" => "", "category" => "overview",
+                    "entities" => %w[job dispatcher] }],
+      "walkthroughs" => [{
+        "id" => "w", "title" => "Stop a duplicate", "summary" => "",
+        "story" => { "text" => "x", "before" => "a", "after" => "b" },
+        "marks" => [
+          { "ref" => "activityNode:run:waited", "state" => "new" },
+          { "ref" => "activityNode:run:stop", "state" => "new" },
+          { "ref" => "activityFlow:run:f3", "state" => "changed" },
+          { "ref" => "activityFlow:run:f4", "state" => "new" },
+          { "ref" => "activityFlow:run:f5", "state" => "new" },
+          { "ref" => "entity:throttle", "state" => "removed" },
+          { "ref" => "relationship:r-disp-thr", "state" => "removed" },
+          { "ref" => "entity:job", "state" => "changed", "note" => "Can return early." }
+        ],
+        "removed" => {
+          "entities" => [{ "id" => "throttle", "kind" => "cache", "name" => "Throttle", "summary" => "" }],
+          "relationships" => [{ "id" => "r-disp-thr", "kind" => "calls", "source" => "dispatcher",
+                                "target" => "throttle", "label" => "Checks the key" }]
+        },
+        "scenes" => [
+          { "id" => "flow", "title" => "Flow", "text" => "x", "view" => { "type" => "activity", "activity" => "run" } },
+          { "id" => "parts", "title" => "Parts", "text" => "x", "view" => "parts" }
+        ]
+      }]
+    }
+  end
+
+  def test_writes_the_model_before_the_change_and_drops_a_line_that_loses_an_end
+    assert_equal [], errors(change040)
+    walkthrough = Poney.canonical(change040)["walkthroughs"][0]
+    before = walkthrough["before"]
+
+    assert_equal(%w[job dispatcher throttle], before["entities"].map { |e| e["id"] })
+    assert_equal(%w[r-job-disp r-disp-thr], before["relationships"].map { |r| r["id"] })
+    run = before["behaviors"][0]
+    assert_equal(%w[start ready work adv], run["nodes"].map { |n| n["id"] })
+    # f3 ended at the new question: the model before cannot hold it.
+    assert_equal(%w[f1 f2 f6], run["flows"].map { |f| f["id"] })
+    refute walkthrough.key?("removed")
+  end
+
+  def test_gives_each_mark_the_state_of_the_two_models_and_lists_the_removed_entities_in_the_maps_it_shows
+    doc = Poney.read(change040)
+    states = doc.walkthroughs[0].marks.to_h { |mark| [mark.ref, mark.state] }
+
+    assert_equal({ "activityFlow:run:f3" => "new", "entity:throttle" => "removed", "entity:job" => "changed" },
+                 states.slice("activityFlow:run:f3", "entity:throttle", "entity:job"))
+    assert_equal %w[job dispatcher throttle], doc.views.find { |view| view.id == "parts" }.entities
+  end
+
+  def test_keeps_a_tour_without_a_model_before_it
+    doc = change040
+    doc["walkthroughs"][0].merge!("kind" => "tour", "marks" => [], "removed" => {})
+    assert_nil Poney.read(doc).walkthroughs[0].before
+  end
+
+  def test_does_not_change_the_document_it_upgrades
+    doc = change040
+    Poney.read(doc)
+    assert_equal change040, doc
+  end
+
+  # The published examples as they were in format 0.4.0.
+  def test_opens_the_examples_of_format_040_with_a_model_before_each_change
+    %w[kestrel-commerce walkthrough].each do |name|
+      old = Fixtures.json("#{Fixtures::ROOT}/fixtures/v0.4.0/#{name}.poney")
+      assert_equal "0.4.0", old["poneyVersion"]
+      assert_equal [], errors(old), name
+
+      doc = Poney.read(old)
+      assert_equal "0.5.0", doc.poney_version
+      doc.walkthroughs.each do |walkthrough|
+        walkthrough.kind == "change" ? refute_nil(walkthrough.before, name) : assert_nil(walkthrough.before, name)
+      end
+    end
+  end
+
+  def test_puts_a_removed_transition_back_in_its_state_machine
+    doc = Poney.read(Fixtures.json("#{Fixtures::ROOT}/fixtures/v0.4.0/kestrel-commerce.poney"))
+    walkthrough = doc.walkthroughs.first
+    lifecycle = walkthrough.before.behaviors.find { |behavior| behavior.id == "order-lifecycle" }
+
+    assert_includes lifecycle.transitions.map(&:id), "t-decline-cancel"
+    refute_includes doc.model.behaviors.find { |b| b.id == "order-lifecycle" }.transitions.map(&:id), "t-decline-cancel"
+    mark = walkthrough.marks.find { |m| m.ref == "transition:order-lifecycle:t-decline-cancel" }
+    assert_equal "removed", mark.state
   end
 end
 
@@ -180,7 +390,7 @@ class WriteTest < Minitest::Test
 
   def test_indents_by_two_spaces_members_in_the_formats_order
     text = Poney.write(Poney.read(Fixtures.minimal))
-    assert_match(/\A\{\n  "poneyVersion": "0\.4\.0",\n  "project": \{\n    "id": /, text)
+    assert_match(/\A\{\n  "poneyVersion": "0\.5\.0",\n  "project": \{\n    "id": /, text)
   end
 
   def test_keeps_the_data_of_extensions_it_does_not_know

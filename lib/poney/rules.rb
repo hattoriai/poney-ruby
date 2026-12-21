@@ -9,27 +9,34 @@ module Poney
   # extensions are declared. Errors make the document invalid; W1 and
   # unknown optional extensions are warnings.
   #
-  # Each class checks one part of the document. They run in this order,
-  # which is the order of the issues: the order of Poney's reference reader.
+  # The rules of a model run on the document's model, then on the model
+  # before each change (a walkthrough's "before", R13), with the paths of
+  # each. The rules of the document run after them, with the elements of
+  # every model. Each class checks one part of the document, in this order,
+  # which is the order of the issues.
   module Rules
-    ALL = [
+    MODEL = [
       Unique,        # R1
       Entities,      # R2, R15, R19
       Relationships, # R3, R15, R19
-      Repositories,  # R16
       DataModel,     # R4–R6
       Behaviors,     # R7–R9, R17
-      UseCases,      # R10
-      Views,         # R11, R18, R19
-      Walkthroughs,  # R13, R14
+      UseCases       # R10
+    ].freeze
+
+    DOCUMENT = [
+      Repositories,  # R16
+      Views,         # R1, R11, R18, R19
+      Walkthroughs,  # R13, R14, R20
       DefaultView,   # R12
       Styles,        # W1
       Extensions     # §8.4
     ].freeze
 
     def self.check(doc)
-      index = Index.new(doc)
-      ALL.flat_map { |rules| rules.new(index).check }
+      index = Index.of(doc)
+      index.models.flat_map { |model| MODEL.flat_map { |rules| rules.new(model).check } } +
+        DOCUMENT.flat_map { |rules| rules.new(index).check }
     end
 
     # Up to three candidates close to +value+, the closest first.

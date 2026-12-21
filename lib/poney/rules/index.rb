@@ -3,22 +3,55 @@
 module Poney
   module Rules
     # The elements of a document by id, and what the rules ask about them.
+    #
+    # A document has more than one model: its own, and the model before each
+    # change (a walkthrough's +before+). The index of one model knows where
+    # its elements are (+at+, such as <tt>["walkthroughs", 0, "before"]</tt>).
+    # The index of a whole document ({Index.of}) has the elements of all its
+    # models, since a view names elements of any of them (R11): when two
+    # models have an element with the same id, the first model's is the one.
     class Index
       attr_reader :doc, :entities, :relationships, :data_types, :data_relations, :data_flows,
                   :behaviors, :use_cases, :views
 
-      def initialize(doc)
-        @doc = doc
-        model = doc["model"]
-        @entities = by_id(model["entities"])
-        @relationships = by_id(model["relationships"])
-        @data_types = by_id(model["dataTypes"])
-        @data_relations = by_id(model["dataRelations"])
-        @data_flows = by_id(model["dataFlows"])
-        @behaviors = by_id(model["behaviors"])
-        @use_cases = by_id(model["useCases"])
-        @views = by_id(doc["views"])
+      # The index of a whole document: its model first, then the model
+      # before each change.
+      def self.of(doc)
+        befores = doc["walkthroughs"].each_with_index.filter_map do |walkthrough, i|
+          [walkthrough["before"], ["walkthroughs", i, "before"]] if walkthrough["before"]
+        end
+        new(doc, [[doc["model"], ["model"]], *befores])
       end
+
+      # +models+: each model with the path of its elements, as
+      # <tt>[[model, at], ...]</tt>.
+      def initialize(doc, models)
+        @doc = doc
+        @pairs = models
+        @entities = by_id("entities")
+        @relationships = by_id("relationships")
+        @data_types = by_id("dataTypes")
+        @data_relations = by_id("dataRelations")
+        @data_flows = by_id("dataFlows")
+        @behaviors = by_id("behaviors")
+        @use_cases = by_id("useCases")
+        @views = doc["views"].to_h { |view| [view["id"], view] }
+      end
+
+      # The first model, as JSON, and the path of its elements.
+      def model = @pairs.first.first
+      def at = @pairs.first.last
+
+      # The index of each model on its own, the document's first.
+      def models
+        @models ||= @pairs.size == 1 ? [self] : @pairs.map { |pair| Index.new(doc, [pair]) }
+      end
+
+      # The index of the model at this path, such as a walkthrough's "before".
+      def model_at(path) = models.find { |model| model.at == path }
+
+      # The entity with this id in each model that has one.
+      def versions(id) = models.filter_map { |model| model.entities[id] }
 
       # The behavior with this id, if it is of this kind.
       def find_behavior(id, kind)
@@ -71,9 +104,8 @@ module Poney
       end
 
       # Every ref key of a document, for suggestions.
-      def ref_keys(gone)
-        gone.to_a +
-          @entities.keys.map { |id| "entity:#{id}" } +
+      def ref_keys
+        @entities.keys.map { |id| "entity:#{id}" } +
           @relationships.keys.map { |id| "relationship:#{id}" } +
           @data_types.flat_map do |id, type|
             ["dataType:#{id}", *type["fields"].map do |f|
@@ -86,7 +118,12 @@ module Poney
 
       private
 
-      def by_id(items) = items.to_h { |item| [item["id"], item] }
+      # The items of one list of each model by id. The first model with an
+      # id gives the item.
+      def by_id(key)
+        maps = @pairs.map { |model, _at| model[key].to_h { |item| [item["id"], item] } }
+        maps.reduce { |all, more| all.merge(more) { |_id, first, _later| first } }
+      end
 
       def data_type?(ref)
         type = @data_types[ref.id]

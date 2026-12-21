@@ -3,25 +3,23 @@
 module Poney
   module Rules
     # R16: repositories have unique ids, and everything that names one
-    # names a listed one.
+    # names a listed one: in every model, and in the walkthroughs.
     class Repositories < Base
       def check
         listed = doc["project"]["repositories"]
         @ids = Set.new(listed.map { |repository| repository["id"] })
         duplicates = repeated(ids_at(listed, %w[project repositories])) { |id| %(Duplicate repository "#{id}") }
 
-        duplicates + in_model + in_walkthroughs
+        duplicates + index.models.flat_map { |model| in_model(model) } + in_walkthroughs
       end
 
       private
 
-      def in_model
-        model = doc["model"]
-
-        each(model["entities"], %w[model entities]) do |entity, at|
+      def in_model(model)
+        each(model.model["entities"], model.at + ["entities"]) do |entity, at|
           named(entity, at) + each(entity["sourceRefs"], at + ["sourceRefs"]) { |ref, rat| named(ref, rat) }
         end +
-          each(model["dataTypes"], %w[model dataTypes]) do |type, at|
+          each(model.model["dataTypes"], model.at + ["dataTypes"]) do |type, at|
             each(type["sourceRefs"], at + ["sourceRefs"]) { |ref, rat| named(ref, rat) }
           end
       end

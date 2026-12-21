@@ -5,7 +5,7 @@ module Poney
     # R10: a use case names entities, behaviors and use cases that exist.
     class UseCases < Base
       def check
-        each(doc["model"]["useCases"], %w[model useCases]) do |use_case, path|
+        each(model["useCases"], at + ["useCases"]) do |use_case, path|
           %w[actors supporting realizedBy].flat_map do |key|
             each(use_case[key], path + [key]) { |id, at| entity(id, at) }
           end +

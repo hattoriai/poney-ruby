@@ -2,8 +2,9 @@
 
 module Poney
   module Rules
-    # R11: a view shows elements that exist, by its type. R18: maps. R19:
-    # deployment views.
+    # R1: view ids are unique. R11: a view shows elements that exist, by its
+    # type: elements of the model, or of a walkthrough's "before". R18: maps.
+    # R19: deployment views.
     class Views < Base
       BEHAVIOR_VIEWS = {
         "timeline" => %w[timeline timeline],
@@ -13,7 +14,8 @@ module Poney
       }.freeze
 
       def check
-        each(doc["views"], ["views"]) { |view, path| entity(view["scope"], path + ["scope"]) + view(view, path) }
+        duplicates(doc["views"], ["views"]) +
+          each(doc["views"], ["views"]) { |view, path| entity(view["scope"], path + ["scope"]) + view(view, path) }
       end
 
       private
@@ -78,7 +80,7 @@ module Poney
       def collapsed_on_map(view, shown, id, at)
         if !shown.include?(id)
           [not_shown(id, at)]
-        elsif view["entities"].none? { |child| entities[child]&.fetch("parent", nil) == id }
+        elsif view["entities"].none? { |child| index.versions(child).any? { |entity| entity["parent"] == id } }
           [error(at, %("#{id}" has nothing inside it in this view),
                  'A group is an entity whose children (entities with "parent" set to it) are also in the map.')]
         else
