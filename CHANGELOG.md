@@ -10,12 +10,20 @@ The Poney format has its own version (`Poney.format_version`).
 
 ### Added
 
-- `Poney.read`: a conforming reader of the Poney format 0.4.0, from the
-  specification of Poney v0.7.0. It upgrades 0.1.0, 0.2.0 and 0.3.0 documents,
-  checks the shape against the format's published JSON Schema (a member the
-  format does not know is an error), makes the canonical form, and applies
-  rules R1–R19, W1 and the extension rules of §8.4. It raises
+- `Poney.read`: a conforming reader of the Poney format 0.5.0, from the
+  specification of Poney v0.8.0. It upgrades 0.1.0, 0.2.0, 0.3.0 and 0.4.0
+  documents, checks the shape against the format's published JSON Schema (a
+  member the format does not know is an error), makes the canonical form, and
+  applies rules R1–R20, W1 and the extension rules of §8.4. It raises
   `Poney::InvalidDocumentError` with every issue.
+- The model before a change: `Poney::Walkthrough#before`, a `Poney::Model`
+  of the system before the change, in place of `removed`. It follows the
+  rules of a model, at paths such as `walkthroughs.0.before.entities.3`, and
+  a view can name its elements. A change, and a design with a base, has one;
+  a tour and a design of a new system have none (R14). A mark agrees with the
+  two models (R13), and a line in both models joins the same two elements
+  (R20). A 0.4.0 change is upgraded as the specification says: `before` is
+  the model without what its marks call new, with what `removed` held.
 - `Poney.check` and `Poney.valid?`: every issue, errors and warnings, each
   with its path and often a hint.
 - `Poney.canonical`: the canonical form as JSON.

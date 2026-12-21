@@ -8,7 +8,7 @@ module Poney
       CLASSIFIERS = %w[class interface enumeration].freeze
 
       def check
-        each(doc["model"]["entities"], %w[model entities]) do |entity, path|
+        each(model["entities"], at + ["entities"]) do |entity, path|
           entity(entity["parent"], path + ["parent"]) + cycle(entity, path) +
             members_of(entity, path) + node_parent(entity, path)
         end

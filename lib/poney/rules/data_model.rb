@@ -5,11 +5,9 @@ module Poney
     # R4–R6: data types, data relations and data flows name what exists.
     class DataModel < Base
       def check
-        model = doc["model"]
-
-        each(model["dataTypes"], %w[model dataTypes]) { |type, path| data_type_rules(type, path) } +
-          each(model["dataRelations"], %w[model dataRelations]) { |relation, path| relation_rules(relation, path) } +
-          each(model["dataFlows"], %w[model dataFlows]) { |flow, path| flow_rules(flow, path) }
+        each(model["dataTypes"], at + ["dataTypes"]) { |type, path| data_type_rules(type, path) } +
+          each(model["dataRelations"], at + ["dataRelations"]) { |relation, path| relation_rules(relation, path) } +
+          each(model["dataFlows"], at + ["dataFlows"]) { |flow, path| flow_rules(flow, path) }
       end
 
       private

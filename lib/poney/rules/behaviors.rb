@@ -12,7 +12,7 @@ module Poney
       }.freeze
 
       def check
-        each(doc["model"]["behaviors"], %w[model behaviors]) do |behavior, path|
+        each(model["behaviors"], at + ["behaviors"]) do |behavior, path|
           rules = KINDS[behavior["kind"]]
           rules ? rules.new(index, behavior, path).check : []
         end

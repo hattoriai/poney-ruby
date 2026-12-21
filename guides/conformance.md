@@ -16,16 +16,18 @@ tagged release of Poney:
 | `spec/conformance/` | `test/conformance/` | The conformance tests |
 | `spec/examples/*.poney` | `test/fixtures/examples/` | Tests on real documents |
 
-`data/spec/source.json` says which release they come from. To take a newer
-one:
+`data/spec/source.json` says which release they come from.
+`test/fixtures/v0.4.0/` holds two of the examples as they were in format
+0.4.0, to test the upgrade; `rake poney:spec` does not change them. To take a
+newer release:
 
 ```sh
-bundle exec rake "poney:spec[v0.7.0]"
+bundle exec rake "poney:spec[v0.8.0]"
 bundle exec rake test
 ```
 
 `rake poney:spec` downloads the files from GitHub, or reads them from a local
-checkout: `rake "poney:spec[v0.7.0,../poney]"`.
+checkout: `rake "poney:spec[v0.8.0,../poney]"`.
 
 ## How the library reads the schema
 
@@ -49,7 +51,7 @@ The tests check the interpreter against a full JSON Schema validator
 agree on whether the shape fits. Set `PONEY_SCHEMA_RUNS` to change the
 number of changes, and `SEED` to run the same changes again.
 
-Two defaults of the specification are not in the schema of Poney v0.7.0:
+Two defaults of the specification are not in the schema of Poney v0.8.0:
 `walkthroughs` and a scene's `code` are `[]` when they are missing. The
 schema is made from the reference reader, which does not write out a
 default above a value that it transforms. The library fills in these two

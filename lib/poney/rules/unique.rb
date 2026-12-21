@@ -2,15 +2,12 @@
 
 module Poney
   module Rules
-    # R1: identifiers are unique.
+    # R1: identifiers are unique in each list of a model.
     class Unique < Base
-      COLLECTIONS = [
-        %w[model entities], %w[model relationships], %w[model dataTypes], %w[model dataRelations],
-        %w[model dataFlows], %w[model behaviors], %w[model useCases], %w[views]
-      ].freeze
+      LISTS = %w[entities relationships dataTypes dataRelations dataFlows behaviors useCases].freeze
 
       def check
-        COLLECTIONS.flat_map { |path| duplicates(doc.dig(*path), path) }
+        LISTS.flat_map { |list| duplicates(model[list], at + [list]) }
       end
     end
   end

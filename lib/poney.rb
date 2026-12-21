@@ -25,16 +25,17 @@ loader.setup
 # Reading a document takes these steps, each from the specification:
 #
 # 1. A document written for an earlier version of the format is upgraded
-#    (§11): versions 0.1.0 and 0.2.0 open as they are.
+#    (§11): versions 0.1.0 to 0.4.0 open as they are.
 # 2. Its shape must match the format's published JSON Schema (§9.1). A
 #    member that the format does not know is an error.
 # 3. Code is a diff or an excerpt, not both.
 # 4. The canonical form: every default filled in, and views written inside
 #    walkthrough scenes moved into +views+ (§5.8).
 # 5. The rules that JSON Schema cannot say (§9.2): unique identifiers,
-#    references that exist, well-formed behaviors and walkthroughs. A
-#    required extension that this reader does not know is an error; an
-#    optional one is kept, with a warning (§8.4).
+#    references that exist, well-formed behaviors and walkthroughs, for the
+#    model and for the model before each change. A required extension that
+#    this reader does not know is an error; an optional one is kept, with a
+#    warning (§8.4).
 #
 # Every problem is a {Poney::Issue}, with the path of the value, such as
 # <tt>"model.relationships.4.target"</tt>, and often a hint.
@@ -107,7 +108,7 @@ module Poney
     end
 
     # The version of the format this library reads and writes, such as
-    # <tt>"0.4.0"</tt>.
+    # <tt>"0.5.0"</tt>.
     def format_version = Schema.version
 
     private

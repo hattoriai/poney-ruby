@@ -18,19 +18,24 @@ module Poney
         @declared = Set.new(doc["extensions"].map { |use| use["name"] })
 
         uses +
-          kinds("entities", CORE_ENTITY_KINDS) +
-          kinds("relationships", CORE_RELATIONSHIP_KINDS) +
-          %w[dataTypes useCases].flat_map do |key|
-            each(doc["model"][key], ["model", key]) { |element, at| facets(element["ext"], at) }
-          end +
+          index.models.flat_map { |model| in_model(model) } +
           each(doc["views"], ["views"]) { |view, at| facets(view["ext"], at) + extension_view(view, at) }
       end
 
       private
 
+      # The model, or the model before a change.
+      def in_model(model)
+        kinds(model, "entities", CORE_ENTITY_KINDS) +
+          kinds(model, "relationships", CORE_RELATIONSHIP_KINDS) +
+          %w[dataTypes useCases].flat_map do |key|
+            each(model.model[key], model.at + [key]) { |element, at| facets(element["ext"], at) }
+          end
+      end
+
       # The kinds and the data of entities or relationships.
-      def kinds(key, core)
-        each(doc["model"][key], ["model", key]) do |element, at|
+      def kinds(model, key, core)
+        each(model.model[key], model.at + [key]) do |element, at|
           kind(element["kind"], core, at + ["kind"]) + facets(element["ext"], at)
         end
       end

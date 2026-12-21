@@ -4,9 +4,14 @@ module Poney
   # A walkthrough (§5.8): a story that explains one change (+kind: "change"+),
   # a tour of code as it is (+kind: "tour"+), or a design for code that does
   # not exist yet (+kind: "design"+). Its scenes come in reading order.
-  # +marks+ say what the change adds, changes or removes; +removed+ holds the
-  # elements the change removes, to draw them as they were. +options+ are what
-  # a design considered and did not choose.
+  #
+  # A change has two models: the document's model is the system after the
+  # change, and +before+ (a Poney::Model) is the system before it. What the
+  # change adds, changes or removes follows from the two. +marks+ add notes,
+  # or mark as changed an element whose description stayed the same. A
+  # design of a system that exists has a +before+ too; a tour and a design of
+  # a new system have none. +options+ are what a design considered and did
+  # not choose.
   Walkthrough = Record.define(
     id: :value,
     kind: :value,
@@ -18,7 +23,7 @@ module Poney
     verdict: "Poney::Walkthrough::Verdict",
     marks: [:list, "Poney::Walkthrough::Mark"],
     options: [:list, "Poney::Walkthrough::Option"],
-    removed: "Poney::Walkthrough::Removed",
+    before: "Poney::Model",
     scenes: [:list, "Poney::Scene"]
   )
 
@@ -36,7 +41,7 @@ module Poney
       scene: :value
     )
 
-    # A mark: the element +ref+ is +"new"+, +"changed"+ or +"removed"+ in the change.
+    # A mark: the element +ref+ is +"new"+, +"changed"+ or +"removed"+ in the change, with a note.
     Mark = Record.define(
       ref: :value,
       state: :value,
@@ -48,19 +53,6 @@ module Poney
       title: :value,
       text: :value,
       view: :value
-    )
-
-    # The elements a change removes, as they were.
-    Removed = Record.define(
-      entities: [:list, "Poney::Model::Entity"],
-      relationships: [:list, "Poney::Model::Relationship"],
-      transitions: [:list, "Poney::Walkthrough::RemovedTransition"]
-    )
-
-    # A transition a change removes, with its state machine.
-    RemovedTransition = Record.define(
-      state_machine: :value,
-      transition: "Poney::Model::Transition"
     )
 
     # Where a walkthrough comes from: a merge request, a commit, a repository, a request.

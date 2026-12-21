@@ -3,7 +3,8 @@
 module Poney
   module Rules
     # R11: a class view's members name classes of the view, and the
-    # attributes, operations and literals they have.
+    # attributes, operations and literals they have, in the model or in a
+    # walkthrough's "before".
     class ClassMembers < Base
       def initialize(index, view, shown, path)
         super(index)
@@ -18,16 +19,18 @@ module Poney
           entity = entities[id]
           if !@shown.include?(id) then [error(at, %("#{id}" is not in this view))]
           elsif entity.nil? then []
-          else named(entity, names, at)
+          else named(entity, index.versions(id), names, at)
           end
         end
       end
 
       private
 
-      def named(entity, names, at)
-        all = ((entity["attributes"] || []) + (entity["operations"] || [])).map { |member| member["name"] } +
-              (entity["literals"] || [])
+      def named(entity, versions, names, at)
+        all = versions.flat_map do |version|
+          ((version["attributes"] || []) + (version["operations"] || [])).map { |member| member["name"] } +
+            (version["literals"] || [])
+        end.uniq
 
         names.each_with_index.filter_map do |name, j|
           next if all.include?(name)

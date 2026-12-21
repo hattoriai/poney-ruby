@@ -8,7 +8,7 @@ module Poney
       ASSOCIATIONS = %w[association aggregation composition].freeze
 
       def check
-        each(doc["model"]["relationships"], %w[model relationships]) do |relationship, path|
+        each(model["relationships"], at + ["relationships"]) do |relationship, path|
           entity(relationship["source"], path + ["source"]) +
             entity(relationship["target"], path + ["target"]) +
             each(relationship["data"], path + ["data"]) { |id, at| data_type(id, at) } +
